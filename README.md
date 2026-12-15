@@ -1,5 +1,7 @@
 # TP3 - Déchets électroniques en France
 
+[Voir la carte interactive](https://jlfoxii.github.io/m2-dataviz-tp3-geo/)
+
 Data Visualization — M2 Data Science — groupe 19
 
 Le but du TP est de visualiser l'évolution du tonnage des DEEE collectés en déchèterie entre 2009 et 2021, par département métropolitain.
