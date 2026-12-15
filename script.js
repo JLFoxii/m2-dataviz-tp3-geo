@@ -20,7 +20,6 @@ const tooltip = d3.select("#tooltip");
 let json;
 let annees;
 let anneeChoisie = "2011";
-let domaineCommun;
 let departementSurvole = null;
 
 // On garde les codes comme du texte, notamment 01, 2A et 2B.
@@ -60,7 +59,8 @@ Promise.all([
 
   const valeurs = json.features.flatMap(d => annees.map(a => valeurDept(d, a)))
     .filter(v => v !== null);
-  domaineCommun = d3.extent(valeurs);
+  // Mêmes bornes pour comparer les tonnages entre les années.
+  color.domain(d3.extent(valeurs));
 
   // On cadre le SVG autour de la carte sans changer la projection du TP.
   const [[x0, y0], [x1, y1]] = path.bounds(json);
@@ -77,9 +77,6 @@ Promise.all([
   d3.select("#annees").selectAll("span")
     .data(annees).join("span").text(d => d);
 
-  d3.select("#echelle").property("disabled", false)
-    .on("change", () => drawMap(anneeChoisie));
-
   drawMap(anneeChoisie);
 }).catch(error => {
   d3.select("#statut").attr("hidden", null).text("Erreur : impossible de charger les données.");
@@ -89,10 +86,6 @@ Promise.all([
 function drawMap(annee) {
   anneeChoisie = annee;
   const valeurs = json.features.map(d => valeurDept(d, annee)).filter(v => v !== null);
-  const annuelle = d3.select("#echelle").property("value") === "annuelle";
-
-  // Domaine commun pour comparer les années, ou domaine de l'année sélectionnée.
-  color.domain(annuelle && valeurs.length ? d3.extent(valeurs) : domaineCommun);
 
   const departs = svg.selectAll("path.departement")
     .data(json.features, d => d.properties.code)
@@ -129,14 +122,14 @@ function drawMap(annee) {
   d3.select("#total").text(format.format(d3.sum(valeurs)) + " t");
   d3.select("#couverture").text(valeurs.length + " / " + json.features.length + " départements renseignés");
   d3.select("#statut").text("").attr("hidden", true);
-  dessinerLegende(annuelle);
+  dessinerLegende();
   if (departementSurvole) {
     afficherDetail(departementSurvole);
     if (tooltip.style("visibility") === "visible") remplirTooltip(departementSurvole);
   }
 }
 
-function dessinerLegende(annuelle) {
+function dessinerLegende() {
   const classes = couleurs.map(c => ({ couleur: c, bornes: color.invertExtent(c) }));
   const lignes = d3.select("#legende").selectAll(".legend-row")
     .data(classes).join("div").attr("class", "legend-row");
@@ -150,9 +143,6 @@ function dessinerLegende(annuelle) {
     const separateur = i === classes.length - 1 ? " à " : " à < ";
     ligne.append("div").text(format.format(bas) + separateur + format.format(haut));
   });
-  d3.select("#note-echelle").text(annuelle
-    ? "Bornes recalculées pour cette année."
-    : "Même échelle de 2009 à 2021.");
 }
 
 function texteTonnage(val) {
